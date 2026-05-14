@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OP Sales Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans+JP:wght@300;400;700&display=swap');
+:root{--bg:#07080f;--bg2:#0d0f1a;--bg3:#131620;--border:rgba(255,255,255,0.07);--gold:#c9a84c;--blue:#3b82f6;--green:#10b981;--red:#ef4444;--purple:#8b5cf6;--amber:#f59e0b;--text:#e2e8f0;--muted:#64748b;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter','Noto Sans JP',sans-serif;font-size:13px;min-height:100vh;}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#0a0805,#1a1408,#0a0a0f);border-bottom:1px solid rgba(201,168,76,0.2);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:50;}
+.header h1{font-size:1em;font-weight:900;color:#fff;}
+.header-sub{font-size:0.62em;color:var(--muted);margin-top:2px;}
+.header-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.hbtn{padding:6px 14px;border-radius:7px;font-size:0.72em;font-weight:700;cursor:pointer;border:none;transition:all 0.15s;}
+.hbtn-save{background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;}
+.hbtn-add{background:rgba(59,130,246,0.2);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;}
+.hbtn-csv{background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3);color:#fcd34d;}
+
+/* TOAST */
+.toast{display:none;position:fixed;top:14px;right:14px;background:#065f46;border:1px solid #6ee7b7;border-radius:8px;padding:9px 16px;font-size:0.75em;color:#6ee7b7;z-index:999;}
+
+/* TABS */
+.tabs-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 16px;display:flex;gap:0;overflow-x:auto;}
+.tab-btn{padding:12px 18px;font-size:0.75em;font-weight:600;cursor:pointer;border:none;background:none;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;transition:all 0.15s;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold);}
+
+/* STATS */
+.stats-bar{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border);overflow-x:auto;}
+.stat-item{flex:1;min-width:80px;background:var(--bg2);padding:10px 12px;text-align:center;}
+.stat-val{font-size:1.2em;font-weight:900;color:var(--gold);display:block;font-family:'Inter',monospace;}
+.stat-label{font-size:0.56em;color:var(--muted);letter-spacing:1px;margin-top:2px;}
+
+/* TOOLBAR */
+.toolbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.search-box{flex:1;min-width:130px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:6px 11px;color:var(--text);font-size:0.78em;outline:none;}
+.search-box:focus{border-color:rgba(59,130,246,0.4);}
+.filter-btn{padding:4px 11px;border-radius:6px;font-size:0.68em;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--muted);transition:all 0.15s;white-space:nowrap;}
+.filter-btn.active{background:rgba(201,168,76,0.15);border-color:rgba(201,168,76,0.3);color:#fcd34d;}
+.row-count{font-size:0.65em;color:var(--muted);margin-left:auto;white-space:nowrap;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:800px;}
+thead tr{background:var(--bg3);border-bottom:2px solid rgba(201,168,76,0.15);}
+th{padding:9px 10px;text-align:left;font-size:0.6em;font-weight:700;color:var(--muted);letter-spacing:1px;white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.1s;}
+tbody tr:hover{background:rgba(255,255,255,0.02);}
+td{padding:8px 10px;font-size:0.76em;vertical-align:top;}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:0.68em;font-weight:700;white-space:nowrap;}
+.badge-contracted{background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);color:#6ee7b7;}
+.badge-negotiating{background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:#fcd34d;}
+.badge-pending{background:rgba(100,116,139,0.15);border:1px solid rgba(100,116,139,0.3);color:#94a3b8;}
+.badge-rejected{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;}
+.badge-existing{background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.3);color:#fcd34d;}
+.badge-new{background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);color:#93c5fd;}
+.badge-closed{background:rgba(150,150,150,0.1);border:1px solid #444;color:#888;}
+
+/* EDITABLE */
+td.editable{cursor:pointer;}
+td.editable:hover::after{content:'✏️';position:absolute;top:4px;right:4px;font-size:0.65em;opacity:0.4;}
+td{position:relative;}
+.cell-input,.cell-textarea,.cell-select{width:100%;background:#1e293b;border:1px solid rgba(59,130,246,0.5);border-radius:5px;color:#fff;padding:4px 7px;font-size:0.95em;font-family:'Inter','Noto Sans JP',sans-serif;outline:none;resize:vertical;}
+.cell-textarea{min-height:60px;}
+
+/* OP NAME */
+.op-name{font-weight:700;color:#fff;display:block;}
+.op-url{font-size:0.82em;color:var(--blue);text-decoration:none;}
+.op-url:hover{text-decoration:underline;}
+
+/* DELETE BTN */
+.del-btn{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:5px;color:#fca5a5;padding:2px 7px;cursor:pointer;font-size:0.68em;}
+.del-btn:hover{background:rgba(239,68,68,0.25);}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.show{display:flex;}
+.modal{background:#111827;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:24px;width:90%;max-width:520px;max-height:90vh;overflow-y:auto;}
+.modal h3{font-size:0.95em;font-weight:900;color:#fff;margin-bottom:16px;}
+.modal label{display:block;font-size:0.63em;color:#94a3b8;letter-spacing:1px;margin-bottom:5px;margin-top:12px;}
+.modal input,.modal textarea,.modal select{width:100%;background:#1e293b;border:1px solid rgba(255,255,255,0.1);border-radius:7px;color:#fff;padding:8px 10px;font-size:0.82em;outline:none;font-family:'Inter','Noto Sans JP',sans-serif;}
+.modal textarea{min-height:65px;resize:vertical;}
+.modal input:focus,.modal textarea:focus,.modal select:focus{border-color:rgba(59,130,246,0.5);}
+.modal-btns{display:flex;gap:8px;margin-top:16px;}
+.mbtn{flex:1;padding:10px;border:none;border-radius:8px;font-size:0.8em;font-weight:700;cursor:pointer;}
+.mbtn-ok{background:linear-gradient(135deg,rgba(59,130,246,0.8),rgba(139,92,246,0.8));color:#fff;}
+.mbtn-cancel{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;}
+
+/* DEAL SECTION */
+.deal-box{background:var(--bg2);border:1px solid rgba(201,168,76,0.2);border-radius:10px;padding:16px 20px;margin:16px;}
+.deal-title{font-size:0.75em;font-weight:900;color:var(--gold);margin-bottom:10px;letter-spacing:1px;}
+.deal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.deal-item{background:rgba(0,0,0,0.3);border-radius:8px;padding:10px 12px;}
+.deal-label{font-size:0.6em;color:var(--muted);letter-spacing:1px;margin-bottom:4px;}
+.deal-val{font-size:0.82em;color:#fff;line-height:1.5;}
+
+.footer{padding:14px;text-align:center;font-size:0.6em;color:var(--muted);border-top:1px solid var(--border);}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">💾 保存しました！</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h1>📊 OP Sales Tracker</h1>
+    <div class="header-sub">新規OP営業管理 · Casino Tengoku / CJ / Online Casino Record / Global</div>
+  </div>
+  <div class="header-btns">
+    <button class="hbtn hbtn-add" onclick="openAddModal()">＋ OP追加</button>
+    <button class="hbtn hbtn-save" onclick="saveAll()">💾 保存</button>
+    <button class="hbtn hbtn-csv" onclick="exportCSV()">📥 CSV</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('tengoku',this)">🏆 CJ / TENGOKU</button>
+  <button class="tab-btn" onclick="switchTab('ocr',this)">🌐 Online Casino Record</button>
+  <button class="tab-btn" onclick="switchTab('global',this)">🌍 Global (Poker)</button>
+  <button class="tab-btn" onclick="switchTab('deal',this)">📋 推奨ディール</button>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar" id="statsBar">
+  <div class="stat-item"><span class="stat-val" id="s-total">—</span><div class="stat-label">TOTAL</div></div>
+  <div class="stat-item"><span class="stat-val" style="color:#6ee7b7;" id="s-contracted">—</span><div class="stat-label">契約済み</div></div>
+  <div class="stat-item"><span class="stat-val" style="color:#fcd34d;" id="s-negotiating">—</span><div class="stat-label">交渉中</div></div>
+  <div class="stat-item"><span class="stat-val" style="color:#fca5a5;" id="s-rejected">—</span><div class="stat-label">NG/撤退</div></div>
+  <div class="stat-item"><span class="stat-val" style="color:#94a3b8;" id="s-pending">—</span><div class="stat-label">返信待ち</div></div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <input class="search-box" id="searchBox" placeholder="🔍 OP名・URL・備考で検索..." oninput="renderTable()">
+  <button class="filter-btn active" onclick="setFilter('all',this)">すべて</button>
+  <button class="filter-btn" onclick="setFilter('contracted',this)">✅ 契約済み</button>
+  <button class="filter-btn" onclick="setFilter('negotiating',this)">🔄 交渉中</button>
+  <button class="filter-btn" onclick="setFilter('pending',this)">⏳ 返信待ち</button>
+  <button class="filter-btn" onclick="setFilter('rejected',this)">❌ NG</button>
+  <span class="row-count" id="rowCount"></span>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap" id="tableWrap">
+<table>
+<thead id="tableHead"></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<!-- DEAL TAB -->
+<div id="dealTab" style="display:none;padding:20px;">
+  <div class="deal-box">
+    <div class="deal-title">📋 Online Casino Record (onlinecasino-record.com) 推奨ディール</div>
+    <div class="deal-grid">
+      <div class="deal-item"><div class="deal-label">ハイブリッド</div><div class="deal-val">CPA €100 + RS 40%<br>KPI達成で RS 45%<br>（FTD ≧ 50/月 & NGR/FTD ≧ €60）</div></div>
+      <div class="deal-item"><div class="deal-label">RSのみ</div><div class="deal-val">RS 45%<br>KPI達成で RS 50%</div></div>
+      <div class="deal-item"><div class="deal-label">CPAのみ（短期）</div><div class="deal-val">€150（上限付き）</div></div>
+      <div class="deal-item"><div class="deal-label">掲載費</div><div class="deal-val">€1,500<br>60日トライアルでKPI達成なら免除可</div></div>
+    </div>
+    <div style="margin-top:12px;font-size:0.72em;color:var(--muted);line-height:1.8;">
+      ・NNCO（ネガティブキャリーオーバーなし）<br>
+      ・CPA独立計算（ネガティブNGRと相殺なし）<br>
+      ・RSはNet Rake基準（税・手数料控除、Rakeback等は控除）
+    </div>
+  </div>
+  <div class="deal-box">
+    <div class="deal-title">📋 設定理由（エビデンス）</div>
+    <div style="font-size:0.78em;color:var(--muted);line-height:1.9;">
+      ・日本流入比率 95% / Organic ≈2.1K → P2Pポーカー訴求に直結<br>
+      ・KW数 605、上位は「フルハウス」「ホールデム戦略」など教育系 → ミドルファネル型流入<br>
+      ・DR28・Ref.Domains 1.2K → 中規模で安定、ただし右肩下がり → 固定費より成果連動重視が合理的<br>
+      ・Paid Traffic 0 → 自然検索依存 → 成果変動リスクあり、NNCO必須
+    </div>
+  </div>
+  <div class="deal-box">
+    <div class="deal-title">📋 CJ / TENGOKU 標準ディール</div>
+    <div class="deal-grid">
+      <div class="deal-item"><div class="deal-label">ハイブリッド</div><div class="deal-val">CPA €100–150 (NNCO)<br>RS 40–50%<br>CPA独立計算</div></div>
+      <div class="deal-item"><div class="deal-label">掲載費（Listing Fee）</div><div class="deal-val">1サイト：€3,000<br>2サイト：€4,000<br>3サイト：€6,000</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <h3 id="modalTitle">➕ OP新規追加</h3>
+    <label>OP名</label><input id="m_op" placeholder="例：Konibet">
+    <label>URL</label><input id="m_url" placeholder="https://...">
+    <label>新規 / 既存</label>
+    <select id="m_type"><option>新規</option><option>既存</option></select>
+    <label>GEO</label><input id="m_geo" placeholder="例：グローバル / UK / フィリピン">
+    <label>ステータス</label>
+    <select id="m_status">
+      <option value="pending">⏳ 返信待ち</option>
+      <option value="negotiating">🔄 交渉中</option>
+      <option value="contracted">✅ 契約済み</option>
+      <option value="existing">⭐ 既存</option>
+      <option value="rejected">❌ NG/撤退</option>
+      <option value="closed">🔒 閉鎖済み</option>
+    </select>
+    <label>提案ディール</label><textarea id="m_deal" placeholder="例：CPA €100 + RS 50% NNCO"></textarea>
+    <label>コンタクト</label><input id="m_contact" placeholder="例：support@example.com / @telegram">
+    <label>コンタクト日</label><input id="m_date" placeholder="例：5/8">
+    <label>契約月</label><input id="m_contractMonth" placeholder="例：2025/11">
+    <label>備考</label><textarea id="m_note" placeholder="自由記述"></textarea>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-ok" onclick="addRow()">追加</button>
+      <button class="mbtn mbtn-cancel" onclick="closeModal()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">OP Sales Tracker · Casino Tengoku / CJ / Online Casino Record / Global · 自動保存 · クリックで編集</div>
+
+<script>
+// ===== DATA =====
+const DEFAULT = {
+  tengoku: [
+    {id:1,op:"KOI FORTUNE",url:"https://koifortune.com/",type:"新規",geo:"グローバル",status:"contracted",deal:"初期費用€4,000 / CPA€100+RS50% / NNCO",contact:"ライブチャット",date:"2025/10/07",contractMonth:"2025/11",note:"リスティングフィー着金後引継ぎ予定"},
+    {id:2,op:"Coin88",url:"https://coin88.io/ja/",type:"新規",geo:"グローバル",status:"contracted",deal:"CPA$100-150(NNCO) / RS40-50%",contact:"—",date:"2025/10/17",contractMonth:"2025/12",note:""},
+    {id:3,op:"スロット天国",url:"https://sloten.io/",type:"新規",geo:"グローバル",status:"contracted",deal:"スロット0.40%/ライブ0.20% / Listing fee€4,000(2サイト)",contact:"Telegram",date:"2025/12/01",contractMonth:"2025/11",note:"Listing feeのみ、ランキング未購入"},
+    {id:4,op:"BK8.io",url:"https://bk8.io/ja",type:"新規",geo:"グローバル",status:"contracted",deal:"Listing fee€3,000×2サイト / CPA€100+RS50% NNCO",contact:"Telegram",date:"2025/12/01",contractMonth:"2025/11",note:"Listing feeのみ、ランキング未購入"},
+    {id:5,op:"GAMBAカジノ",url:"https://gamba.com/ja/casino/home",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS50% or CPA€100+RS40%",contact:"partner@gamba.com / daniel@gamba.com",date:"10/7,12/1,2/6,4/15",contractMonth:"",note:""},
+    {id:6,op:"BiggerZ",url:"https://www.biggerz.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS50% or CPA€100+RS40%",contact:"partners@biggerzpartners.com",date:"10/7,12/1,2/3,4/15",contractMonth:"",note:""},
+    {id:7,op:"BET GOAT",url:"https://www.betgoat.com/",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS50% / Listing fee€2,000 / PR枠€8,500(3か月)",contact:"admin@betgoat.com",date:"2025/10/07",contractMonth:"",note:""},
+    {id:8,op:"LUCKY BLOCK",url:"https://casino.luckyblock.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS50% or CPA€100+RS40%",contact:"affiliates@luckyblock.com",date:"10/9,12/1",contractMonth:"",note:"diversumpartners系列"},
+    {id:9,op:"GOLDEN PANDA",url:"https://casino.goldenpanda.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"初期費用€3,000 / CPA€100+RS50% NNCO",contact:"diversumpartners.com",date:"10/9,12/1",contractMonth:"",note:"diversumpartners系列"},
+    {id:10,op:"INSTANT CASINO",url:"https://play.instantcasino.com/",type:"新規",geo:"グローバル",status:"closed",deal:"RS50% or CPA€100+RS40%",contact:"diversumpartners.com",date:"10/9,12/1",contractMonth:"",note:"閉鎖済み / diversumpartners系列"},
+    {id:11,op:"TGCASINO",url:"https://play.tg.casino/en",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"affiliates@turbowins.com",date:"11/27,12/1,2/6",contractMonth:"",note:"diversumpartners系列"},
+    {id:12,op:"BETUNLIM",url:"https://betunlim.com/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS50% or CPA€100+RS40%",contact:"support@betunlim.com",date:"10/10,12/1,2/6,4/15",contractMonth:"",note:""},
+    {id:13,op:"MILKY WAY",url:"https://milkyway6.casino/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS50% or CPA€100+RS40%",contact:"affiliate@gamegrow.partners",date:"10/10,12/1,3/25",contractMonth:"",note:"Listing fee払いたくない"},
+    {id:14,op:"WIKIBET",url:"https://wikibet.com/",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS50% or CPA€100+RS40%",contact:"support@wikibet.com",date:"10/10,12/1,2/6",contractMonth:"",note:"Telegram"},
+    {id:15,op:"BETY",url:"https://www.bet20.com/ja",type:"新規",geo:"グローバル",status:"rejected",deal:"—",contact:"bety_partners",date:"10/10",contractMonth:"",note:"撤退済み"},
+    {id:16,op:"BetAndYou",url:"https://betandyou.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"marketing@betandyou.com",date:"11/14,12/1,2/6,4/15",contractMonth:"",note:""},
+    {id:17,op:"BET O BET",url:"https://betobet.com/online-casino",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"Support@betobet.com",date:"11/14,12/1,2/6,4/15",contractMonth:"",note:"日本語なし"},
+    {id:18,op:"Winissimo",url:"https://lobby.winissimo.com/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"customersupport@instantgamesupport.com",date:"11/14,12/1,2/6,4/15",contractMonth:"",note:""},
+    {id:19,op:"GGBET",url:"https://gg267.bet/ja/casino",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"pr@gg.bet",date:"11/14,12/1,2/6,4/15",contractMonth:"",note:""},
+    {id:20,op:"Mr. Pacho",url:"https://mrpacho.com/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"アフィリエイト部門から連絡予定",contact:"support@mrpacho.com",date:"11/20,12/1,2/6,3/17,4/15",contractMonth:"",note:""},
+    {id:21,op:"Oh My Spins",url:"https://ohmyspins.com/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"contact@mateaffiliates.com",date:"11/20,12/1,2/6,4/15",contractMonth:"",note:"CSから返信。転送済み"},
+    {id:22,op:"MIKI Online Casino",url:"https://miki.com/ja",type:"新規",geo:"グローバル",status:"rejected",deal:"—",contact:"support@mikiaffiliates.com",date:"11/25〜4/13",contractMonth:"",note:"アフィリエイト申し込み停止中"},
+    {id:23,op:"Rainbet",url:"—",type:"新規",geo:"グローバル",status:"rejected",deal:"—",contact:"marketing@rainbet.com",date:"11/25,1/28",contractMonth:"",note:"2/27NG確定"},
+    {id:24,op:"JACKBIT",url:"https://jackbit.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"@Gigijackbit",date:"11/25",contractMonth:"",note:"Listing fee後払い€1,500ならOK"},
+    {id:25,op:"CYBET",url:"https://cybet.com/",type:"新規",geo:"グローバル",status:"negotiating",deal:"Listing fee€4,000(2サイト) / RS50% NNCO",contact:"johan@cybet.com / Jay@cybet.com",date:"12/1",contractMonth:"",note:"日本語なし"},
+    {id:26,op:"WOLFY CASINO",url:"https://www.wolfycasino.com/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"affiliates@wolfycasino.com",date:"12/3",contractMonth:"",note:"Listing fee払いたくない"},
+    {id:27,op:"HunnyPlay",url:"https://hunnyplay.io/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"Listing fee€3,000(1サイト) / CPA€100-150 / RS40-50% NNCO",contact:"https://t.me/hunnyplay_partner",date:"12/23",contractMonth:"",note:"Listing fee払えない"},
+    {id:28,op:"Fairspin",url:"https://fairspin.io/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"@kateryna_fairspin",date:"1/23",contractMonth:"",note:"交渉中"},
+    {id:29,op:"VEGA BET",url:"https://vega.bet/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"affiliate@vega.bet",date:"1/29,4/15",contractMonth:"",note:"EgorさんからTGに移動"},
+    {id:30,op:"FlushCasino",url:"https://flush.com/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"partners@flush.com",date:"12/26",contractMonth:"",note:"12/27返信あり Telegram"},
+    {id:31,op:"Playamo Partners",url:"https://www.playamo.com/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"@Chris_Amopartners",date:"12/2",contractMonth:"",note:"20bet, Granawin, National casino"},
+    {id:32,op:"Bitstarz",url:"https://www.bitstarz.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"affiliates_jp@bitstarz.com",date:"3/19,25",contractMonth:"",note:"Listing fee払えない"},
+    {id:33,op:"FullHouse Crypto",url:"https://fullhousecrypto.com/",type:"新規",geo:"UK/ドイツ",status:"pending",deal:"—",contact:"@FullHouse_Crypto_bot",date:"4/15",contractMonth:"",note:"Telegramのbotが転送済み"},
+  ],
+  ocr: [
+    {id:1,op:"COINPOKER",url:"https://coinpoker.com/jp",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"Telegram",date:"11/12/2025",note:"Coin Casinoと同じ担当者 / 返信11/13"},
+    {id:2,op:"GATE",url:"https://www.gate.com/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"business@gate.com",date:"11/18,1/16,28",note:"日本語あり / AFFプログラムあり"},
+    {id:3,op:"Stake",url:"https://stake.com/ja",type:"既存",geo:"グローバル",status:"existing",deal:"—",contact:"Telegram",date:"1/28",note:"日本語あり / カジノ登録済み"},
+    {id:4,op:"1xcasino",url:"https://1xcasino.com/ja",type:"既存",geo:"グローバル",status:"existing",deal:"—",contact:"Telegram(1xbetと同じ)",date:"1/28",note:"日本語あり / カジノ登録済み"},
+    {id:5,op:"BCGame",url:"https://bc.game/ja",type:"既存",geo:"グローバル",status:"pending",deal:"—",contact:"Telegram",date:"—",note:"ボーナス情報待ち"},
+    {id:6,op:"Wageon",url:"https://wageon.io/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"support@bonafides.team",date:"1/21,28",note:"日本語あり / カジノもあり"},
+    {id:7,op:"KK POKER",url:"https://jp.kkpoker.world/",type:"既存",geo:"グローバル",status:"contracted",deal:"—",contact:"info@kkpoker.net",date:"1/29,30",note:"日本語あり / 掲載済み"},
+    {id:8,op:"WPT Global",url:"https://wptglobal.com/",type:"新規",geo:"グローバル",status:"existing",deal:"—",contact:"affiliate@wptpartners.com",date:"—",note:"既にサイトに掲載"},
+    {id:9,op:"ACR POKER",url:"https://www.acrpoker.eu/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"https://www.acrpoker.eu/support/",date:"—",note:"カジノもあり"},
+    {id:10,op:"CristalPoker",url:"https://www.cristalpoker12.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"affiliate@cristalpoker.com",date:"1/21",note:"日本語あり / ポーカー機能していない"},
+    {id:11,op:"UNFOLD CITY",url:"https://www.unfoldcity.net/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"Telegram",date:"1/13/2026",note:"返信待ち"},
+    {id:12,op:"Vang Poker",url:"https://www.vangpoker.com/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"support@vangpoker.com",date:"—",note:"日本語なし"},
+    {id:13,op:"Black Chip Poker",url:"https://www.blackchippoker.eu/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"https://www.blackchippoker.eu/poker-customer-support/",date:"—",note:"日本語なし / カジノもあり"},
+    {id:14,op:"Jack Poker",url:"https://jack-poker.com/en/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"Support@jack-poker.com",date:"—",note:"日本語なし / AFF登録方法確認中"},
+    {id:15,op:"Fullhouse Crypto",url:"https://fullhousecrypto.com/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"help@fullhousecrypto.com",date:"—",note:"日本語なし / AFF登録方法確認中"},
+    {id:16,op:"Everygame Poker",url:"https://poker.everygame.eu/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"poker@everygame.eu",date:"—",note:"Juicy Stakes終了→こちらに誘導"},
+    {id:17,op:"BitStarz",url:"https://www.bitstarz.com/ja",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"Telegram",date:"—",note:"カジノもあり"},
+  ],
+  global: [
+    {id:1,op:"ACR Poker",url:"https://www.americascardroom.eu/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"https://www.americascardroom.eu/poker-customer-support/",date:"5/8",note:""},
+    {id:2,op:"WPT Global",url:"https://wptglobal.com/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"affiliate@wptpartners.com",date:"5/8",note:""},
+    {id:3,op:"PartyPoker",url:"https://www.partypoker.com/en/poker",type:"新規",geo:"UK/ドイツ",status:"pending",deal:"—",contact:"alerts@partypoker.com",date:"5/8",note:""},
+    {id:4,op:"Stake",url:"https://stake.com/ja",type:"既存",geo:"グローバル",status:"existing",deal:"—",contact:"Telegram",date:"1/28",note:""},
+    {id:5,op:"1xcasino",url:"https://1xcasino.com/ja",type:"既存",geo:"グローバル",status:"existing",deal:"—",contact:"Telegram(1xbetと同じ)",date:"1/28",note:""},
+    {id:6,op:"BCGame",url:"https://bc.game/ja",type:"既存",geo:"グローバル",status:"pending",deal:"—",contact:"Telegram",date:"—",note:"ボーナス情報待ち"},
+    {id:7,op:"GATE",url:"https://www.gate.com/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"business@gate.com",date:"1/28,5/8",note:"日本語あり"},
+    {id:8,op:"Wageon",url:"https://wageon.io/ja/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"support@bonafides.team",date:"1/28,5/8",note:"日本語あり カジノメイン"},
+    {id:9,op:"Bet365",url:"https://casino.bet365.com/home",type:"新規",geo:"UK/ドイツ",status:"rejected",deal:"—",contact:"bet365partners.com",date:"5/8",note:"登録拒否された"},
+    {id:10,op:"Betfair",url:"https://poker.betfair.com/",type:"新規",geo:"スペイン/イタリア/ROW",status:"negotiating",deal:"—",contact:"contact.partnerships@ppb.com",date:"5/8",note:"ヨーロッパ中心"},
+    {id:11,op:"1WIN",url:"https://1wsyez.life/",type:"新規",geo:"グローバル",status:"rejected",deal:"—",contact:"Telegram",date:"—",note:"LYNさんにダメと連絡あり / 日本語あり"},
+    {id:12,op:"FULLHOUSE CRYPTO",url:"https://fullhousecrypto.com/",type:"新規",geo:"UK/ドイツ",status:"pending",deal:"—",contact:"help@fullhousecrypto.com",date:"5/8",note:""},
+    {id:13,op:"Bodog",url:"https://www.bodog.eu/",type:"新規",geo:"カナダ",status:"pending",deal:"—",contact:"service@bodog.eu",date:"5/8",note:""},
+    {id:14,op:"WSOP Poker",url:"https://www.playwsop.com/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"playtika.service-now.com",date:"5/8",note:""},
+    {id:15,op:"GG.BET",url:"https://gg282.bet/",type:"新規",geo:"グローバル",status:"negotiating",deal:"RS40%(NNCO)",contact:"support@gg.bet",date:"5/8",note:"日本語あり"},
+    {id:16,op:"KK POKER",url:"https://jp.kkpoker.world/",type:"既存",geo:"グローバル",status:"contracted",deal:"—",contact:"info@kkpoker.net",date:"1/29",note:"日本語あり 掲載済み"},
+    {id:17,op:"Natural8",url:"https://www.natural8.com/en",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"marketing@natural8.com",date:"5/8",note:"カジノもあり AFFプログラムあり"},
+    {id:18,op:"BET88",url:"https://bet88.ph/en/",type:"新規",geo:"フィリピン/グローバル",status:"negotiating",deal:"—",contact:"support@bet88.ph",date:"5/8",note:"Marketing Teamが考慮中"},
+    {id:19,op:"Ignition Poker",url:"https://www.ignitioncasino.eu/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"service@ignitioncasino.eu",date:"5/13",note:"CSから返信。関係部署に回す"},
+    {id:20,op:"Bovada Poker",url:"https://www.bovada.lv/",type:"新規",geo:"グローバル",status:"negotiating",deal:"—",contact:"service@bovada.lv",date:"5/13",note:"CSから返信。関係部署に回す"},
+    {id:21,op:"PokerBros",url:"https://www.pokerbros.net/en",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"care@pokerbros.net",date:"5/13",note:""},
+    {id:22,op:"PPPoker",url:"https://www.pppoker.net/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"info@pppoker.net",date:"5/13",note:""},
+    {id:23,op:"JackPoker",url:"https://jack-poker.com/en/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"headaff_jp@jack-poker.com",date:"5/8",note:""},
+    {id:24,op:"HighStakes",url:"https://www.highstakes.com/ja/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"https://www.highstakes.com/ja/contact-us",date:"5/8",note:"日本語あり カジノあり"},
+    {id:25,op:"UPoker",url:"https://upoker.net/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"care@upoker.net",date:"5/8",note:""},
+    {id:26,op:"rakebit",url:"https://rakebit.com/ja/",type:"新規",geo:"グローバル",status:"pending",deal:"—",contact:"https://rake-partners.com/#contacts",date:"5/8",note:"日本語あり"},
+  ]
+};
+
+let nextId = {tengoku:100, ocr:100, global:100};
+let DATA = {};
+let currentTab = 'tengoku';
+let currentFilter = 'all';
+
+function loadData(){
+  try{
+    const s = localStorage.getItem('opTracker_v2');
+    if(s){const d=JSON.parse(s);DATA=d.data;nextId=d.nextId||{tengoku:100,ocr:100,global:100};return;}
+  }catch(e){}
+  DATA = JSON.parse(JSON.stringify(DEFAULT));
+  nextId = {tengoku:100,ocr:100,global:100};
+}
+
+function saveAll(){
+  localStorage.setItem('opTracker_v2',JSON.stringify({data:DATA,nextId}));
+  const t=document.getElementById('toast');t.style.display='block';setTimeout(()=>{t.style.display='none';},2000);
+}
+
+let autoSaveTimer;
+function autoSave(){clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(saveAll,1200);}
+
+function statusBadge(s){
+  const m={contracted:'<span class="badge badge-contracted">✅ 契約済み</span>',negotiating:'<span class="badge badge-negotiating">🔄 交渉中</span>',pending:'<span class="badge badge-pending">⏳ 返信待ち</span>',rejected:'<span class="badge badge-rejected">❌ NG</span>',existing:'<span class="badge badge-existing">⭐ 既存</span>',closed:'<span class="badge badge-closed">🔒 閉鎖</span>'};
+  return m[s]||s;
+}
+function typeBadge(t){return t==='新規'?'<span class="badge badge-new">🆕 新規</span>':'<span class="badge badge-existing">⭐ 既存</span>';}
+
+function switchTab(tab,btn){
+  currentTab=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const tw=document.getElementById('tableWrap');
+  const dt=document.getElementById('dealTab');
+  const sb=document.getElementById('statsBar');
+  const tb=document.querySelector('.toolbar');
+  if(tab==='deal'){tw.style.display='none';dt.style.display='block';sb.style.display='none';tb.style.display='none';}
+  else{tw.style.display='';dt.style.display='none';sb.style.display='';tb.style.display='';}
+  currentFilter='all';
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.filter-btn').classList.add('active');
+  document.getElementById('searchBox').value='';
+  renderTable();
+}
+
+function renderTable(){
+  if(currentTab==='deal')return;
+  const rows=DATA[currentTab]||[];
+  const search=document.getElementById('searchBox').value.toLowerCase();
+  const filtered=rows.filter(d=>{
+    const mf=currentFilter==='all'?true:d.status===currentFilter;
+    const ms=!search||[d.op,d.url,d.geo,d.note,d.deal,d.contact].join(' ').toLowerCase().includes(search);
+    return mf&&ms;
+  });
+
+  // Stats
+  document.getElementById('s-total').textContent=rows.length;
+  document.getElementById('s-contracted').textContent=rows.filter(d=>d.status==='contracted').length;
+  document.getElementById('s-negotiating').textContent=rows.filter(d=>d.status==='negotiating').length;
+  document.getElementById('s-rejected').textContent=rows.filter(d=>d.status==='rejected'||d.status==='closed').length;
+  document.getElementById('s-pending').textContent=rows.filter(d=>d.status==='pending').length;
+  document.getElementById('rowCount').textContent=`${filtered.length}件`;
+
+  const isGlobal=currentTab==='global';
+  const isOCR=currentTab==='ocr';
+
+  const thead=document.getElementById('tableHead');
+  thead.innerHTML=`<tr>
+    <th>#</th><th>OP名 / URL</th><th>新規/既存</th>
+    ${isGlobal?'<th>GEO</th>':''}
+    <th>ステータス</th><th>提案ディール</th><th>コンタクト</th><th>コンタクト日</th>
+    ${!isGlobal&&!isOCR?'<th>契約月</th>':''}
+    <th>備考</th><th style="width:50px;"></th>
+  </tr>`;
+
+  const tbody=document.getElementById('tableBody');
+  tbody.innerHTML=filtered.map((d,i)=>`
+    <tr data-id="${d.id}">
+      <td style="color:var(--muted);font-family:monospace;">${i+1}</td>
+      <td>
+        <span class="op-name editable" onclick="editCell(${d.id},'op',this)">${esc(d.op)}</span>
+        ${d.url&&d.url!=='—'?`<a class="op-url" href="${d.url}" target="_blank">${d.url.replace('https://','').replace('http://','').split('/')[0]}</a>`:''}
+      </td>
+      <td onclick="editStatus(${d.id},'type',this)">${typeBadge(d.type)}</td>
+      ${isGlobal?`<td class="editable" onclick="editCell(${d.id},'geo',this)">${esc(d.geo)}</td>`:''}
+      <td onclick="editStatus(${d.id},'status',this)">${statusBadge(d.status)}</td>
+      <td class="editable" style="max-width:180px;color:#a5f3fc;font-size:0.73em;" onclick="editMulti(${d.id},'deal',this)">${esc(d.deal||'—').replace(/\n/g,'<br>')}</td>
+      <td class="editable" style="max-width:160px;color:#94a3b8;font-size:0.73em;word-break:break-all;" onclick="editMulti(${d.id},'contact',this)">${esc(d.contact||'—').replace(/\n/g,'<br>')}</td>
+      <td class="editable" style="white-space:nowrap;color:#94a3b8;font-size:0.72em;" onclick="editCell(${d.id},'date',this)">${esc(d.date||'—')}</td>
+      ${!isGlobal&&!isOCR?`<td class="editable" style="color:#6ee7b7;font-size:0.72em;" onclick="editCell(${d.id},'contractMonth',this)">${esc(d.contractMonth||'—')}</td>`:''}
+      <td class="editable" style="max-width:200px;color:#94a3b8;font-size:0.72em;" onclick="editMulti(${d.id},'note',this)">${esc(d.note||'—').replace(/\n/g,'<br>')}</td>
+      <td><button class="del-btn" onclick="deleteRow(${d.id})">削除</button></td>
+    </tr>`).join('');
+}
+
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function getRow(id){return (DATA[currentTab]||[]).find(r=>r.id===id);}
+
+function editCell(id,field,el){
+  if(el.querySelector('input,select'))return;
+  const d=getRow(id);if(!d)return;
+  const inp=document.createElement('input');
+  inp.className='cell-input';inp.value=d[field]||'';
+  el.innerHTML='';el.appendChild(inp);inp.focus();inp.select();
+  function commit(){d[field]=inp.value;renderTable();autoSave();}
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();}if(e.key==='Escape')renderTable();});
+}
+
+function editMulti(id,field,el){
+  if(el.querySelector('textarea'))return;
+  const d=getRow(id);if(!d)return;
+  const ta=document.createElement('textarea');
+  ta.className='cell-textarea';ta.value=d[field]||'';
+  el.innerHTML='';el.appendChild(ta);ta.focus();
+  function commit(){d[field]=ta.value;renderTable();autoSave();}
+  ta.addEventListener('blur',commit);
+  ta.addEventListener('keydown',e=>{if(e.key==='Escape')renderTable();});
+}
+
+function editStatus(id,field,el){
+  if(el.querySelector('select'))return;
+  const d=getRow(id);if(!d)return;
+  const sel=document.createElement('select');sel.className='cell-select';
+  const opts=field==='type'
+    ?[{v:'新規',l:'🆕 新規'},{v:'既存',l:'⭐ 既存'}]
+    :[{v:'contracted',l:'✅ 契約済み'},{v:'negotiating',l:'🔄 交渉中'},{v:'pending',l:'⏳ 返信待ち'},{v:'existing',l:'⭐ 既存'},{v:'rejected',l:'❌ NG'},{v:'closed',l:'🔒 閉鎖'}];
+  opts.forEach(o=>{const opt=document.createElement('option');opt.value=o.v;opt.textContent=o.l;if(d[field]===o.v)opt.selected=true;sel.appendChild(opt);});
+  el.innerHTML='';el.appendChild(sel);sel.focus();
+  function commit(){d[field]=sel.value;renderTable();autoSave();}
+  sel.addEventListener('change',commit);sel.addEventListener('blur',commit);
+}
+
+function deleteRow(id){
+  if(!confirm('このOPを削除しますか？'))return;
+  DATA[currentTab]=DATA[currentTab].filter(d=>d.id!==id);
+  renderTable();autoSave();
+}
+
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function openAddModal(){document.getElementById('addModal').classList.add('show');}
+function closeModal(){document.getElementById('addModal').classList.remove('show');}
+
+function addRow(){
+  const op=document.getElementById('m_op').value.trim();
+  if(!op){alert('OP名を入力してください');return;}
+  const id=nextId[currentTab]++;
+  DATA[currentTab].push({
+    id,op,url:document.getElementById('m_url').value,
+    type:document.getElementById('m_type').value,
+    geo:document.getElementById('m_geo').value||'グローバル',
+    status:document.getElementById('m_status').value,
+    deal:document.getElementById('m_deal').value,
+    contact:document.getElementById('m_contact').value,
+    date:document.getElementById('m_date').value,
+    contractMonth:document.getElementById('m_contractMonth').value,
+    note:document.getElementById('m_note').value,
+  });
+  ['m_op','m_url','m_geo','m_deal','m_contact','m_date','m_contractMonth','m_note'].forEach(i=>document.getElementById(i).value='');
+  closeModal();renderTable();autoSave();
+}
+
+function exportCSV(){
+  const rows=DATA[currentTab]||[];
+  const h=['OP名','URL','新規/既存','GEO','ステータス','提案ディール','コンタクト','コンタクト日','契約月','備考'];
+  const csv=[h.join(','),...rows.map(d=>[d.op,d.url,d.type,d.geo,d.status,d.deal,d.contact,d.date,d.contractMonth,d.note].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','))].join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`op-tracker-${currentTab}.csv`;a.click();
+}
+
+document.getElementById('addModal').addEventListener('click',e=>{if(e.target===document.getElementById('addModal'))closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+loadData();
+renderTable();
+</script>
+</body>
+</html>
